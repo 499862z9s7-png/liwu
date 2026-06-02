@@ -1,0 +1,1423 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>电子相片簿</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+:root {
+  --bg-cream: #FAF7F2;
+  --accent-rose: #D4A5A5;
+  --accent-rose-light: #E8D5D5;
+  --accent-warm: #C4A882;
+  --accent-lavender: #B8A9C9;
+  --text-dark: #3D3D3D;
+  --text-medium: #6B6B6B;
+  --text-light: #9B9B9B;
+  --white: #FFFFFF;
+  --shadow-soft: 0 4px 20px rgba(0,0,0,0.06);
+  --shadow-medium: 0 8px 40px rgba(0,0,0,0.10);
+  --shadow-photo: 0 12px 48px rgba(0,0,0,0.12);
+  --transition-gentle: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --transition-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+body {
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  background: var(--bg-cream);
+  color: var(--text-dark);
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.en-font {
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+}
+
+#app {
+  width: 100%;
+  min-height: 100vh;
+  position: relative;
+}
+
+/* ===== Cover Page ===== */
+#cover {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(160deg, #FDF8F3 0%, #F5ECE0 30%, #EDE0D4 60%, #F8F0E8 100%);
+  transition: opacity 0.8s var(--transition-gentle), visibility 0.8s var(--transition-gentle);
+}
+
+#cover.fade-out {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.cover-bg-pattern {
+  position: absolute;
+  inset: 0;
+  opacity: 0.04;
+  background-image:
+    radial-gradient(circle at 20% 20%, #D4A5A5 1px, transparent 1px),
+    radial-gradient(circle at 80% 30%, #D4A5A5 1px, transparent 1px),
+    radial-gradient(circle at 40% 70%, #D4A5A5 1px, transparent 1px),
+    radial-gradient(circle at 70% 80%, #D4A5A5 1px, transparent 1px),
+    radial-gradient(circle at 10% 50%, #C4A882 0.5px, transparent 0.5px),
+    radial-gradient(circle at 90% 60%, #C4A882 0.5px, transparent 0.5px),
+    radial-gradient(circle at 50% 10%, #B8A9C9 0.5px, transparent 0.5px),
+    radial-gradient(circle at 30% 90%, #B8A9C9 0.5px, transparent 0.5px);
+  background-size: 200px 200px, 250px 250px, 180px 180px, 220px 220px, 300px 300px, 280px 280px, 260px 260px, 240px 240px;
+  pointer-events: none;
+}
+
+.cover-sparkle {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-warm);
+  opacity: 0;
+  animation: sparkleFloat 4s ease-in-out infinite;
+}
+
+.cover-sparkle:nth-child(1) { top: 15%; left: 25%; animation-delay: 0s; }
+.cover-sparkle:nth-child(2) { top: 20%; right: 25%; animation-delay: 1.5s; background: var(--accent-rose); }
+.cover-sparkle:nth-child(3) { bottom: 25%; left: 30%; animation-delay: 2.8s; background: var(--accent-lavender); }
+.cover-sparkle:nth-child(4) { bottom: 20%; right: 20%; animation-delay: 0.7s; }
+
+@keyframes sparkleFloat {
+  0%, 100% { opacity: 0; transform: translateY(0) scale(0.5); }
+  50% { opacity: 0.6; transform: translateY(-20px) scale(1); }
+}
+
+.cover-content {
+  text-align: center;
+  z-index: 1;
+  animation: coverContentIn 1.2s var(--transition-gentle) forwards;
+  opacity: 0;
+}
+
+@keyframes coverContentIn {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.cover-icon {
+  font-size: 64px;
+  margin-bottom: 24px;
+  animation: giftBounce 2s ease-in-out infinite;
+  display: inline-block;
+}
+
+@keyframes giftBounce {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  25% { transform: translateY(-8px) rotate(-2deg); }
+  75% { transform: translateY(-8px) rotate(2deg); }
+}
+
+.cover-title {
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-size: clamp(28px, 5vw, 48px);
+  font-weight: 600;
+  color: var(--text-dark);
+  letter-spacing: 0.04em;
+  margin-bottom: 12px;
+  line-height: 1.3;
+}
+
+.cover-recipient {
+  font-size: clamp(14px, 2.5vw, 18px);
+  color: var(--text-medium);
+  letter-spacing: 0.08em;
+  margin-bottom: 40px;
+  font-weight: 300;
+}
+
+.cover-divider {
+  width: 60px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent-rose), transparent);
+  margin: 0 auto 40px;
+}
+
+/* Gift Box CSS Illustration */
+.gift-box-wrapper {
+  position: relative;
+  width: 140px;
+  height: 140px;
+  margin: 0 auto 36px;
+  cursor: default;
+}
+
+.gift-box-body {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100px;
+  height: 80px;
+  background: linear-gradient(180deg, #E8C5C5 0%, #D4A5A5 100%);
+  border-radius: 8px;
+  box-shadow: 0 6px 24px rgba(212, 165, 165, 0.3);
+}
+
+.gift-box-ribbon-v {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 16px;
+  height: 80px;
+  background: linear-gradient(180deg, #F0D5C0 0%, #C4A882 100%);
+  border-radius: 3px 3px 0 0;
+  z-index: 2;
+}
+
+.gift-box-ribbon-h {
+  position: absolute;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100px;
+  height: 14px;
+  background: linear-gradient(90deg, #E8C5A0 0%, #C4A882 50%, #E8C5A0 100%);
+  border-radius: 2px;
+  z-index: 1;
+}
+
+.gift-box-bow {
+  position: absolute;
+  bottom: 76px;
+  left: 50%;
+  transform: translateX(-50%) translateY(0);
+  z-index: 10;
+  transition: transform 0.6s var(--transition-gentle);
+}
+
+.gift-box-bow.opening {
+  transform: translateX(-50%) translateY(-14px);
+}
+
+.bow-center {
+  width: 20px;
+  height: 20px;
+  background: radial-gradient(circle, #F0D5C0, #C4A882);
+  border-radius: 50%;
+  margin: 0 auto;
+  position: relative;
+  z-index: 3;
+}
+
+.bow-left, .bow-right {
+  position: absolute;
+  top: 50%;
+  width: 30px;
+  height: 20px;
+  background: linear-gradient(135deg, #F0D5C0, #C4A882);
+  border-radius: 50% 50% 30% 70%;
+  z-index: 2;
+}
+
+.bow-left {
+  left: -22px;
+  transform: rotate(-30deg);
+}
+
+.bow-right {
+  right: -22px;
+  transform: rotate(30deg);
+}
+
+.gift-box-lid {
+  position: absolute;
+  bottom: 80px;
+  left: 50%;
+  transform: translateX(-50%) translateY(0);
+  width: 110px;
+  height: 22px;
+  background: linear-gradient(180deg, #E8C5C5, #D9B0B0);
+  border-radius: 6px 6px 0 0;
+  box-shadow: 0 -2px 12px rgba(212, 165, 165, 0.2);
+  transition: transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1),
+              opacity 0.4s ease;
+  z-index: 8;
+}
+
+.gift-box-lid.opening {
+  transform: translateX(-50%) translateY(-60px) rotateX(25deg);
+  opacity: 0;
+}
+
+.gift-box-sparkles {
+  position: absolute;
+  bottom: 100px;
+  left: 50%;
+  transform: translateX(-50%);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  display: flex;
+  gap: 12px;
+  z-index: 9;
+}
+
+.gift-box-sparkles.show {
+  opacity: 1;
+}
+
+.sparkle-particle {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-warm);
+  animation: sparkleBurst 0.8s ease-out forwards;
+}
+
+.sparkle-particle:nth-child(1) { animation-delay: 0.1s; background: #E8C5C5; }
+.sparkle-particle:nth-child(2) { animation-delay: 0.2s; background: var(--accent-warm); }
+.sparkle-particle:nth-child(3) { animation-delay: 0.3s; background: var(--accent-lavender); }
+.sparkle-particle:nth-child(4) { animation-delay: 0.15s; background: #F0D5C0; }
+.sparkle-particle:nth-child(5) { animation-delay: 0.25s; background: var(--accent-rose); }
+
+@keyframes sparkleBurst {
+  0% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-40px) scale(0); }
+}
+
+.cover-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 40px;
+  background: linear-gradient(135deg, #D4A5A5, #C49090);
+  color: var(--white);
+  border: none;
+  border-radius: 50px;
+  font-size: 16px;
+  font-family: inherit;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: all 0.3s var(--transition-smooth);
+  box-shadow: 0 4px 20px rgba(212, 165, 165, 0.35);
+}
+
+.cover-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 30px rgba(212, 165, 165, 0.45);
+}
+
+.cover-btn:active {
+  transform: translateY(0);
+}
+
+.cover-btn-icon {
+  font-size: 18px;
+  transition: transform 0.3s ease;
+}
+
+.cover-btn:hover .cover-btn-icon {
+  transform: rotate(15deg);
+}
+
+/* ===== Album Container ===== */
+#album {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.8s var(--transition-gentle), visibility 0.8s var(--transition-gentle);
+  display: flex;
+  flex-direction: column;
+}
+
+#album.visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* ===== Photo Viewer ===== */
+#photo-viewer {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  padding: 60px 20px 20px;
+  overflow: hidden;
+}
+
+.photo-stage {
+  position: relative;
+  width: 100%;
+  max-width: 800px;
+  height: 100%;
+  max-height: 75vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 1200px;
+}
+
+.photo-slide {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  opacity: 0;
+  transform: translateX(60px) scale(0.95);
+  transition: all 0.6s cubic-bezier(0.25, 0.1, 0.25, 1);
+  pointer-events: none;
+  max-width: 100%;
+}
+
+.photo-slide.active {
+  opacity: 1;
+  transform: translateX(0) scale(1);
+  pointer-events: auto;
+}
+
+.photo-slide.exit-left {
+  opacity: 0;
+  transform: translateX(-60px) scale(0.95);
+}
+
+.photo-slide.exit-right {
+  opacity: 0;
+  transform: translateX(60px) scale(0.95);
+}
+
+.photo-frame {
+  position: relative;
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: var(--shadow-photo);
+  background: var(--white);
+  max-width: 100%;
+  max-height: 55vh;
+}
+
+.photo-frame img {
+  display: block;
+  max-width: 100%;
+  max-height: 55vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.photo-frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,0.04);
+  pointer-events: none;
+}
+
+.caption-area {
+  text-align: center;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: all 0.5s var(--transition-gentle) 0.3s;
+}
+
+.photo-slide.active .caption-area {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.caption-date {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 14px;
+  color: var(--accent-warm);
+  letter-spacing: 0.06em;
+  margin-bottom: 6px;
+}
+
+.caption-text {
+  font-size: 15px;
+  color: var(--text-medium);
+  line-height: 1.7;
+  letter-spacing: 0.03em;
+  max-width: 500px;
+}
+
+.caption-text .cursor-blink {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  background: var(--accent-rose);
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  animation: cursorBlink 0.8s step-end infinite;
+}
+
+@keyframes cursorBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+/* ===== Navigation Arrows ===== */
+.nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1px solid rgba(0,0,0,0.08);
+  background: rgba(255,255,255,0.85);
+  color: var(--text-dark);
+  font-size: 20px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s var(--transition-smooth);
+  backdrop-filter: blur(10px);
+  z-index: 20;
+}
+
+.nav-btn:hover {
+  background: var(--white);
+  box-shadow: var(--shadow-soft);
+  transform: translateY(-50%) scale(1.05);
+}
+
+.nav-btn:active {
+  transform: translateY(-50%) scale(0.95);
+}
+
+.nav-btn.prev { left: 20px; }
+.nav-btn.next { right: 20px; }
+
+.nav-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+  pointer-events: none;
+}
+
+/* ===== Progress Indicator ===== */
+.progress-bar {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  z-index: 20;
+}
+
+.progress-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.12);
+  transition: all 0.3s var(--transition-smooth);
+}
+
+.progress-dot.active {
+  background: var(--accent-rose);
+  transform: scale(1.3);
+}
+
+.progress-counter {
+  position: absolute;
+  top: 16px;
+  right: 24px;
+  font-size: 13px;
+  color: var(--text-light);
+  letter-spacing: 0.04em;
+  z-index: 20;
+}
+
+/* ===== Top Bar ===== */
+.top-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 16px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 30;
+}
+
+.top-bar-title {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 15px;
+  color: var(--text-light);
+  letter-spacing: 0.04em;
+}
+
+.top-bar-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid rgba(0,0,0,0.06);
+  background: rgba(255,255,255,0.7);
+  cursor: pointer;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s var(--transition-smooth);
+  backdrop-filter: blur(8px);
+  color: var(--text-medium);
+}
+
+.icon-btn:hover {
+  background: var(--white);
+  box-shadow: var(--shadow-soft);
+  color: var(--text-dark);
+}
+
+.icon-btn.music-on {
+  background: var(--accent-rose-light);
+  border-color: var(--accent-rose);
+  color: var(--accent-rose);
+}
+
+/* ===== End Page ===== */
+#end-page {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(160deg, #FDF8F3, #F5ECE0, #F0E5D8, #F8F0E8);
+}
+
+#end-page.visible {
+  display: flex;
+}
+
+.end-content {
+  text-align: center;
+  padding: 40px;
+  animation: endFadeIn 1s var(--transition-gentle) forwards;
+  opacity: 0;
+}
+
+@keyframes endFadeIn {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.end-icon {
+  font-size: 56px;
+  margin-bottom: 24px;
+  display: block;
+}
+
+.end-blessing {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(22px, 4vw, 34px);
+  color: var(--text-dark);
+  margin-bottom: 16px;
+  line-height: 1.5;
+  letter-spacing: 0.03em;
+}
+
+.end-signature {
+  font-size: 16px;
+  color: var(--accent-warm);
+  margin-bottom: 8px;
+  letter-spacing: 0.06em;
+}
+
+.end-date {
+  font-size: 13px;
+  color: var(--text-light);
+  letter-spacing: 0.08em;
+  margin-bottom: 36px;
+}
+
+.end-divider {
+  width: 40px;
+  height: 1px;
+  background: var(--accent-rose);
+  margin: 0 auto 36px;
+}
+
+.end-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 32px;
+  background: transparent;
+  color: var(--text-medium);
+  border: 1px solid rgba(0,0,0,0.12);
+  border-radius: 50px;
+  font-size: 14px;
+  font-family: inherit;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: all 0.3s var(--transition-smooth);
+}
+
+.end-btn:hover {
+  background: var(--white);
+  border-color: var(--accent-rose);
+  color: var(--accent-rose);
+  box-shadow: var(--shadow-soft);
+}
+
+/* ===== Letter Modal ===== */
+#letter-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(0,0,0,0.35);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  backdrop-filter: blur(4px);
+}
+
+#letter-modal-overlay.visible {
+  display: flex;
+  opacity: 1;
+}
+
+.letter-modal {
+  background: #FDFBF7;
+  border-radius: 12px;
+  padding: 48px 40px 40px;
+  max-width: 560px;
+  width: 90%;
+  max-height: 80vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+  position: relative;
+  animation: letterIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  background-image:
+    linear-gradient(0deg, transparent 27px, rgba(180,160,140,0.08) 28px);
+  background-size: 100% 28px;
+}
+
+@keyframes letterIn {
+  from { opacity: 0; transform: scale(0.9) translateY(20px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.letter-close {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--text-light);
+  font-size: 20px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+}
+
+.letter-close:hover {
+  background: rgba(0,0,0,0.04);
+  color: var(--text-dark);
+}
+
+.letter-greeting {
+  font-size: 20px;
+  color: var(--text-dark);
+  margin-bottom: 20px;
+  letter-spacing: 0.04em;
+}
+
+.letter-body {
+  font-size: 15px;
+  color: var(--text-medium);
+  line-height: 2;
+  letter-spacing: 0.03em;
+  margin-bottom: 28px;
+  white-space: pre-wrap;
+}
+
+.letter-signature {
+  text-align: right;
+  color: var(--accent-warm);
+  font-size: 15px;
+  letter-spacing: 0.05em;
+  margin-bottom: 4px;
+}
+
+.letter-date {
+  text-align: right;
+  color: var(--text-light);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+}
+
+/* ===== Floating Letter Button ===== */
+.float-letter-btn {
+  position: fixed;
+  bottom: 28px;
+  right: 28px;
+  z-index: 150;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: none;
+  background: linear-gradient(135deg, #D4A5A5, #C49090);
+  color: var(--white);
+  font-size: 22px;
+  cursor: pointer;
+  box-shadow: 0 4px 20px rgba(212, 165, 165, 0.4);
+  transition: all 0.3s var(--transition-smooth);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(10px);
+}
+
+.float-letter-btn.visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.float-letter-btn:hover {
+  transform: translateY(-3px) scale(1.05);
+  box-shadow: 0 8px 28px rgba(212, 165, 165, 0.5);
+}
+
+.float-letter-btn-tooltip {
+  position: absolute;
+  right: 60px;
+  background: var(--text-dark);
+  color: var(--white);
+  font-size: 12px;
+  padding: 6px 14px;
+  border-radius: 20px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+  letter-spacing: 0.04em;
+}
+
+.float-letter-btn:hover .float-letter-btn-tooltip {
+  opacity: 1;
+}
+
+/* ===== Loading Placeholder ===== */
+.photo-placeholder {
+  width: 100%;
+  max-width: 500px;
+  aspect-ratio: 3/2;
+  background: linear-gradient(135deg, #f0e8e8, #e8e0f0, #f0e8e0);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-light);
+  font-size: 14px;
+  letter-spacing: 0.04em;
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 768px) {
+  .photo-stage {
+    max-height: 65vh;
+  }
+
+  .photo-frame img {
+    max-height: 45vh;
+  }
+
+  .nav-btn {
+    width: 40px;
+    height: 40px;
+    font-size: 16px;
+  }
+
+  .nav-btn.prev { left: 8px; }
+  .nav-btn.next { right: 8px; }
+
+  .caption-text {
+    font-size: 14px;
+    padding: 0 16px;
+  }
+
+  .letter-modal {
+    padding: 36px 24px 28px;
+  }
+
+  .gift-box-wrapper {
+    width: 120px;
+    height: 120px;
+    margin-bottom: 28px;
+  }
+
+  .gift-box-body {
+    width: 84px;
+    height: 68px;
+  }
+
+  .gift-box-ribbon-v {
+    height: 68px;
+    width: 14px;
+  }
+
+  .gift-box-ribbon-h {
+    width: 84px;
+    height: 12px;
+    bottom: 26px;
+  }
+
+  .gift-box-lid {
+    width: 94px;
+    height: 20px;
+    bottom: 68px;
+  }
+
+  .gift-box-bow {
+    bottom: 64px;
+  }
+
+  .bow-left, .bow-right {
+    width: 24px;
+    height: 16px;
+  }
+
+  .bow-left { left: -18px; }
+  .bow-right { right: -18px; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===== Cover Page ===== -->
+  <div id="cover">
+    <div class="cover-bg-pattern"></div>
+    <div class="cover-sparkle"></div>
+    <div class="cover-sparkle"></div>
+    <div class="cover-sparkle"></div>
+    <div class="cover-sparkle"></div>
+
+    <div class="cover-content">
+      <div class="cover-icon">🎁</div>
+      <h1 class="cover-title" id="coverTitle"></h1>
+      <p class="cover-recipient" id="coverRecipient"></p>
+      <div class="cover-divider"></div>
+
+      <div class="gift-box-wrapper" id="giftBoxWrapper">
+        <div class="gift-box-sparkles" id="giftSparkles">
+          <div class="sparkle-particle"></div>
+          <div class="sparkle-particle"></div>
+          <div class="sparkle-particle"></div>
+          <div class="sparkle-particle"></div>
+          <div class="sparkle-particle"></div>
+        </div>
+        <div class="gift-box-bow" id="giftBow">
+          <div class="bow-left"></div>
+          <div class="bow-right"></div>
+          <div class="bow-center"></div>
+        </div>
+        <div class="gift-box-lid" id="giftLid"></div>
+        <div class="gift-box-ribbon-v"></div>
+        <div class="gift-box-ribbon-h"></div>
+        <div class="gift-box-body"></div>
+      </div>
+
+      <button class="cover-btn" id="openBtn">
+        <span>拆开礼物</span>
+        <span class="cover-btn-icon">✨</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===== Album ===== -->
+  <div id="album">
+    <div class="top-bar">
+      <span class="top-bar-title en-font" id="albumTitle"></span>
+      <div class="top-bar-actions">
+        <button class="icon-btn" id="musicBtn" title="背景音乐">🎵</button>
+        <button class="icon-btn" id="letterTopBtn" title="给你的话">💌</button>
+      </div>
+    </div>
+
+    <div id="photo-viewer">
+      <div class="photo-stage" id="photoStage"></div>
+
+      <button class="nav-btn prev" id="prevBtn" disabled>&#10094;</button>
+      <button class="nav-btn next" id="nextBtn">&#10095;</button>
+
+      <div class="progress-bar" id="progressBar"></div>
+      <div class="progress-counter en-font" id="progressCounter"></div>
+    </div>
+  </div>
+
+  <!-- ===== End Page ===== -->
+  <div id="end-page">
+    <div class="end-content">
+      <span class="end-icon">💐</span>
+      <h2 class="end-blessing" id="endBlessing"></h2>
+      <p class="end-signature" id="endSignature"></p>
+      <p class="end-date en-font" id="endDate"></p>
+      <div class="end-divider"></div>
+      <button class="end-btn" id="rewatchBtn">
+        <span>🔄</span>
+        <span>再看一遍</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===== Letter Modal ===== -->
+  <div id="letter-modal-overlay">
+    <div class="letter-modal">
+      <button class="letter-close" id="letterClose">✕</button>
+      <p class="letter-greeting" id="letterGreeting">亲爱的朋友：</p>
+      <div class="letter-body" id="letterBody"></div>
+      <p class="letter-signature" id="letterSignature"></p>
+      <p class="letter-date en-font" id="letterDate"></p>
+    </div>
+  </div>
+
+  <!-- ===== Floating Letter Button ===== -->
+  <button class="float-letter-btn" id="floatLetterBtn" title="给你的话">
+    <span>💌</span>
+    <span class="float-letter-btn-tooltip">给你的话</span>
+  </button>
+
+</div>
+
+<!-- Hidden audio element -->
+<audio id="bgAudio" loop preload="none"></audio>
+
+<script>
+const CONFIG = {
+  title: "给我们的礼物",
+  recipient: "给亲爱的 黄婉秋",
+  sender: "你的RIO",
+  date: "2026.06.02",
+  message: "嘿，——\n\n写这封信的时候，我想起了好多好多关于我们的事。\n\n还记得那天在公园里，你追着一只胖乎乎的流浪猫跑了大半圈，最后蹲在地上跟它对峙了十分钟。你认真的样子真的很可爱。\n\n这一年过得很快，快到很多瞬间如果不刻意记下来，好像就会被风吹散。所以我偷偷攒了这些照片，把它们变成了一本小小的数字相册，送给你。\n\n每一张照片背后都有我想对你说的话。虽然有时候我嘴笨，不太会说漂亮话，但我想让你知道——和你一起度过的每个平凡日子，都在闪闪发光。\n\n希望你喜欢这份小小的礼物。\n\n愿我们的2026，有更多故事可以收藏。✨",
+  bgMusic: "",
+  photos: [
+    {
+      src: "photo/2829667ef7e8a70fb25574d70f00d1e6.jpg",
+      caption: "那天下了一场很温柔的雪，你站在窗边看了好久。",
+      date: "2025.01.15"
+    },
+    {
+      src: "photo/3b85ac5464e5c6f26873651f81744112.jpg",
+      caption: "春天来的时候，我们一起去了植物园。你举着相机拍花，我偷偷拍下了认真拍照的你。",
+      date: "2025.03.22"
+    },
+    {
+      src: "photo/8387157e3c4bbb00a514b70e5fa42f2b.jpg",
+      caption: "那天你说想吃冰淇淋，我们走了三条街才找到你最喜欢的那个口味。",
+      date: "2025.05.07"
+    },
+    {
+      src: "photo/858b80467be48f96a65ae4a925e41c19.jpg",
+      caption: "夏天的傍晚，我们在天台上看了一场很美的日落。",
+      date: "2025.07.19"
+    },
+    {
+      src: "photo/cbf67eb8f17af45bfb6763b5ef1b7349.jpg",
+      caption: "秋天的那场旅行，是我们今年最棒的冒险。",
+      date: "2025.10.28"
+    },
+    {
+      src: "photo/e164f2aaa09fee98c279e7ebf9a493b8.jpg",
+      caption: "跨年夜的烟花下，我想，有你在身边真好。",
+      date: "2025.12.31"
+    }
+  ]
+};
+
+(function() {
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => document.querySelectorAll(s);
+
+  const cover = $('#cover');
+  const album = $('#album');
+  const endPage = $('#end-page');
+  const photoStage = $('#photoStage');
+  const progressBar = $('#progressBar');
+  const progressCounter = $('#progressCounter');
+  const prevBtn = $('#prevBtn');
+  const nextBtn = $('#nextBtn');
+  const openBtn = $('#openBtn');
+  const rewatchBtn = $('#rewatchBtn');
+  const musicBtn = $('#musicBtn');
+  const letterTopBtn = $('#letterTopBtn');
+  const floatLetterBtn = $('#floatLetterBtn');
+  const letterOverlay = $('#letter-modal-overlay');
+  const letterClose = $('#letterClose');
+  const bgAudio = $('#bgAudio');
+
+  let currentIndex = -1;
+  let isEndPage = false;
+  let isMusicPlaying = false;
+  let touchStartX = 0;
+  let touchEndX = 0;
+  let typewriterTimer = null;
+
+  function initCover() {
+    $('#coverTitle').textContent = CONFIG.title;
+    $('#coverRecipient').textContent = CONFIG.recipient;
+  }
+
+  function initAlbum() {
+    $('#albumTitle').textContent = CONFIG.title;
+  }
+
+  function initEndPage() {
+    $('#endBlessing').textContent = '谢谢你的陪伴';
+    $('#endSignature').textContent = '— ' + CONFIG.sender;
+    $('#endDate').textContent = CONFIG.date;
+  }
+
+  function initLetter() {
+    $('#letterGreeting').textContent = '亲爱的朋友：';
+    $('#letterBody').textContent = CONFIG.message;
+    $('#letterSignature').textContent = '— ' + CONFIG.sender;
+    $('#letterDate').textContent = CONFIG.date;
+  }
+
+  function buildPhotoSlides() {
+    photoStage.innerHTML = '';
+    progressBar.innerHTML = '';
+
+    CONFIG.photos.forEach((photo, i) => {
+      const slide = document.createElement('div');
+      slide.className = 'photo-slide';
+      slide.dataset.index = i;
+
+      const frame = document.createElement('div');
+      frame.className = 'photo-frame';
+
+      if (photo.src) {
+        const img = document.createElement('img');
+        img.src = photo.src;
+        img.alt = photo.date;
+        img.onerror = function() {
+          this.style.display = 'none';
+          frame.innerHTML = '<div class="photo-placeholder">📷 图片加载中...</div>';
+        };
+        frame.appendChild(img);
+      } else {
+        frame.innerHTML = '<div class="photo-placeholder">📷 请替换为你的照片</div>';
+      }
+
+      const captionArea = document.createElement('div');
+      captionArea.className = 'caption-area';
+
+      const dateEl = document.createElement('div');
+      dateEl.className = 'caption-date en-font';
+      dateEl.textContent = photo.date;
+
+      const textEl = document.createElement('div');
+      textEl.className = 'caption-text';
+      textEl.dataset.fullText = photo.caption;
+      textEl.dataset.index = i;
+
+      captionArea.appendChild(dateEl);
+      captionArea.appendChild(textEl);
+      slide.appendChild(frame);
+      slide.appendChild(captionArea);
+      photoStage.appendChild(slide);
+
+      const dot = document.createElement('div');
+      dot.className = 'progress-dot';
+      dot.dataset.index = i;
+      progressBar.appendChild(dot);
+    });
+  }
+
+  function updateProgressCounter() {
+    if (isEndPage) return;
+    const total = CONFIG.photos.length;
+    progressCounter.textContent = (currentIndex + 1) + ' / ' + total;
+  }
+
+  function updateProgressDots() {
+    $$('.progress-dot').forEach((dot) => {
+      dot.classList.toggle('active', parseInt(dot.dataset.index) === currentIndex);
+    });
+  }
+
+  function startTypewriter(el) {
+    if (typewriterTimer) clearTimeout(typewriterTimer);
+    const fullText = el.dataset.fullText || '';
+    el.innerHTML = '';
+    if (!fullText) return;
+
+    let i = 0;
+    const speed = 40 + Math.random() * 30;
+
+    function type() {
+      if (i < fullText.length) {
+        el.textContent = fullText.substring(0, i + 1);
+        const cursor = document.createElement('span');
+        cursor.className = 'cursor-blink';
+        el.appendChild(cursor);
+        i++;
+        typewriterTimer = setTimeout(type, speed);
+      } else {
+        const cursor = document.createElement('span');
+        cursor.className = 'cursor-blink';
+        el.appendChild(cursor);
+        setTimeout(() => {
+          const c = el.querySelector('.cursor-blink');
+          if (c) c.remove();
+        }, 2000);
+      }
+    }
+
+    type();
+  }
+
+  function showSlide(index, direction) {
+    if (index < 0 || index >= CONFIG.photos.length) return;
+
+    const slides = $$('.photo-slide');
+    const oldSlide = slides[currentIndex];
+    const newSlide = slides[index];
+
+    if (oldSlide && oldSlide !== newSlide) {
+      oldSlide.classList.remove('active');
+      oldSlide.classList.add(direction === 'left' ? 'exit-right' : 'exit-left');
+      setTimeout(() => {
+        oldSlide.classList.remove('exit-left', 'exit-right');
+      }, 600);
+    }
+
+    if (typewriterTimer) clearTimeout(typewriterTimer);
+    const captionText = newSlide.querySelector('.caption-text');
+    captionText.innerHTML = '';
+
+    setTimeout(() => {
+      newSlide.classList.add('active');
+      newSlide.classList.remove('exit-left', 'exit-right');
+      startTypewriter(captionText);
+    }, 120);
+
+    currentIndex = index;
+    updateProgressDots();
+    updateProgressCounter();
+    updateNavButtons();
+  }
+
+  function updateNavButtons() {
+    prevBtn.disabled = currentIndex <= 0;
+    if (currentIndex >= CONFIG.photos.length - 1) {
+      nextBtn.textContent = '🎀';
+      nextBtn.title = '查看祝福';
+    } else {
+      nextBtn.textContent = '❯';
+      nextBtn.title = '下一张';
+    }
+  }
+
+  function goToNext() {
+    if (isEndPage) return;
+    if (currentIndex >= CONFIG.photos.length - 1) {
+      showEndPage();
+    } else {
+      showSlide(currentIndex + 1, 'right');
+    }
+  }
+
+  function goToPrev() {
+    if (isEndPage) return;
+    if (currentIndex > 0) {
+      showSlide(currentIndex - 1, 'left');
+    }
+  }
+
+  function showEndPage() {
+    isEndPage = true;
+    photoStage.style.opacity = '0';
+    photoStage.style.transition = 'opacity 0.5s ease';
+    prevBtn.style.display = 'none';
+    nextBtn.style.display = 'none';
+    progressBar.style.opacity = '0';
+    progressCounter.style.opacity = '0';
+    floatLetterBtn.classList.add('visible');
+
+    setTimeout(() => {
+      endPage.classList.add('visible');
+    }, 400);
+  }
+
+  function hideEndPage() {
+    isEndPage = false;
+    endPage.classList.remove('visible');
+    photoStage.style.opacity = '1';
+    prevBtn.style.display = '';
+    nextBtn.style.display = '';
+    progressBar.style.opacity = '1';
+    progressCounter.style.opacity = '1';
+    floatLetterBtn.classList.remove('visible');
+    currentIndex = -1;
+    $$('.photo-slide').forEach(s => {
+      s.classList.remove('active', 'exit-left', 'exit-right');
+    });
+    updateNavButtons();
+    showSlide(0, 'right');
+  }
+
+  function openGift() {
+    const lid = $('#giftLid');
+    const bow = $('#giftBow');
+    const sparkles = $('#giftSparkles');
+
+    bow.classList.add('opening');
+    sparkles.classList.add('show');
+
+    setTimeout(() => {
+      lid.classList.add('opening');
+    }, 200);
+
+    setTimeout(() => {
+      cover.classList.add('fade-out');
+    }, 800);
+
+    setTimeout(() => {
+      album.classList.add('visible');
+      floatLetterBtn.classList.add('visible');
+      currentIndex = -1;
+      showSlide(0, 'right');
+      updateNavButtons();
+    }, 1400);
+
+    setTimeout(() => {
+      bow.classList.remove('opening');
+      sparkles.classList.remove('show');
+      lid.classList.remove('opening');
+    }, 2000);
+  }
+
+  function toggleMusic() {
+    if (!CONFIG.bgMusic) {
+      musicBtn.style.opacity = '0.5';
+      setTimeout(() => { musicBtn.style.opacity = ''; }, 200);
+      return;
+    }
+
+    if (isMusicPlaying) {
+      bgAudio.pause();
+      musicBtn.classList.remove('music-on');
+      musicBtn.textContent = '🎵';
+    } else {
+      bgAudio.src = CONFIG.bgMusic;
+      bgAudio.play().then(() => {
+        musicBtn.classList.add('music-on');
+        musicBtn.textContent = '🎶';
+      }).catch(() => {});
+    }
+    isMusicPlaying = !isMusicPlaying;
+  }
+
+  function openLetter() {
+    letterOverlay.classList.add('visible');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeLetter() {
+    letterOverlay.classList.remove('visible');
+    document.body.style.overflow = '';
+  }
+
+  function handleKeydown(e) {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      if (e.key === 'ArrowLeft') {
+        if (isEndPage) return;
+        goToPrev();
+      } else {
+        if (isEndPage) return;
+        goToNext();
+      }
+    }
+    if (e.key === 'Escape') {
+      if (letterOverlay.classList.contains('visible')) {
+        closeLetter();
+      }
+    }
+  }
+
+  function handleTouchStart(e) {
+    touchStartX = e.changedTouches[0].screenX;
+  }
+
+  function handleTouchEnd(e) {
+    if (isEndPage) return;
+    touchEndX = e.changedTouches[0].screenX;
+    const diff = touchStartX - touchEndX;
+    if (Math.abs(diff) > 50) {
+      if (diff > 0) goToNext();
+      else goToPrev();
+    }
+  }
+
+  openBtn.addEventListener('click', openGift);
+  prevBtn.addEventListener('click', goToPrev);
+  nextBtn.addEventListener('click', goToNext);
+  rewatchBtn.addEventListener('click', hideEndPage);
+  musicBtn.addEventListener('click', toggleMusic);
+  letterTopBtn.addEventListener('click', openLetter);
+  floatLetterBtn.addEventListener('click', openLetter);
+  letterClose.addEventListener('click', closeLetter);
+  letterOverlay.addEventListener('click', function(e) {
+    if (e.target === letterOverlay) closeLetter();
+  });
+
+  document.addEventListener('keydown', handleKeydown);
+  photoStage.addEventListener('touchstart', handleTouchStart, { passive: true });
+  photoStage.addEventListener('touchend', handleTouchEnd, { passive: true });
+
+  if (!CONFIG.bgMusic) {
+    musicBtn.style.opacity = '0.4';
+    musicBtn.title = '请先配置音乐链接';
+  }
+
+  initCover();
+  initAlbum();
+  initEndPage();
+  initLetter();
+  buildPhotoSlides();
+})();
+</script>
+</body>
+</html>
